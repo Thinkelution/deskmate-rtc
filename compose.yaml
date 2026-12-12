@@ -26,6 +26,10 @@ services:
         api_secret: ${LIVEKIT_API_SECRET}
         ws_url: ws://127.0.0.1:7880
         insecure: true
+        # Local host-network testing: let the recorder advertise usable ICE host addresses.
+        chrome_flags:
+          allow-loopback-in-peer-connection: true
+          disable-features: AudioServiceOutOfProcess,site-per-process,Translate,TranslateUI,BlinkGenPropertyTrees,HttpsFirstBalancedModeAutoEnable,WebRtcHideLocalIpsWithMdns
         redis:
           address: 127.0.0.1:6379
     volumes:
