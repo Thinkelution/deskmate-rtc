@@ -1,4 +1,7 @@
 import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { realpath, stat } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { resolve, sep } from 'node:path';
 import Fastify, { type FastifyRequest } from 'fastify';
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
@@ -33,7 +36,7 @@ export async function createApp(
     requestTimeout: 30_000,
   });
   await app.register(cors, { origin: config.ALLOWED_ORIGIN });
-  await app.register(rateLimit, { max: 180, timeWindow: '1 minute' });
+  await app.register(rateLimit, { max: config.API_RATE_LIMIT, timeWindow: '1 minute' });
   const signingKey = new TextEncoder().encode(config.DESKMATE_SIGNING_SECRET);
 
   function requireService(req: FastifyRequest) {
@@ -83,6 +86,17 @@ export async function createApp(
     await store.save(session);
   }
 
+  async function archive(session: Session) {
+    const saved = new Map((session.recordings || []).map((item) => [item.id, item]));
+    for (const item of await backend.recordings(session.room)) saved.set(item.id, item);
+    const recordings = [...saved.values()];
+    if (JSON.stringify(recordings) !== JSON.stringify(session.recordings || [])) {
+      session.recordings = recordings;
+      await store.save(session);
+    }
+    return recordings;
+  }
+
   app.setErrorHandler((error, req, reply) => {
     if (error instanceof ZodError)
       return reply.code(400).send({
@@ -98,6 +112,38 @@ export async function createApp(
       .send({ error: 'Classroom service unavailable; check API and media-service logs' });
   });
   app.get('/api/health', async () => ({ status: 'ok', service: 'deskmate-rtc', version: '0.1.0' }));
+
+  // LMS backends re-authorize lesson membership. Room invitations never grant archive access.
+  app.get('/api/recordings/:room', async (req) => {
+    requireService(req);
+    const session = store.get((req.params as { room: string }).room);
+    if (!session) throw new HttpError(404, 'Classroom not found');
+    const recordings = await store.exclusive(() => archive(session));
+    return { recordings };
+  });
+  app.get('/api/recordings/:room/:id/file', async (req, reply) => {
+    requireService(req);
+    const { room, id } = req.params as { room: string; id: string };
+    const session = store.get(room);
+    if (!session) throw new HttpError(404, 'Recording not found');
+    const recordings = await store.exclusive(() => archive(session));
+    const recording = recordings.find((item) => item.id === id && item.status === 3);
+    const file = recording?.files[0];
+    if (!file) throw new HttpError(404, 'Completed recording not found');
+    let target: string;
+    try {
+      const root = await realpath(resolve(config.RECORDING_PATH));
+      target = await realpath(resolve(file.filename));
+      if (!target.startsWith(root + sep) || !(await stat(target)).isFile()) throw new Error();
+    } catch {
+      throw new HttpError(404, 'Recording file is unavailable');
+    }
+    reply
+      .header('Cache-Control', 'private, no-store')
+      .header('Content-Disposition', 'attachment; filename="lesson.mp4"')
+      .type('video/mp4');
+    return reply.send(createReadStream(target));
+  });
 
   app.post('/api/sessions', async (req, reply) => {
     requireService(req);
@@ -149,12 +195,20 @@ export async function createApp(
   });
   app.get('/api/sessions/:room', async (req) => {
     const { session, role } = await authorize(req);
+    let recordings = session.recordings || [];
+    let recordingError: string | undefined;
+    try {
+      recordings = await store.exclusive(() => archive(session));
+    } catch {
+      recordingError = 'Recording service unavailable. Video and board remain available.';
+    }
     return {
       room: session.room,
       role,
       expiresAt: session.expiresAt,
       consent: session.consent,
-      recordings: await backend.recordings(session.room),
+      recordings,
+      recordingError,
       recordingPending: !!session.recordingPending,
     };
   });
@@ -207,6 +261,7 @@ export async function createApp(
       // On an ambiguous network failure keep pending=true; retry must not duplicate the recorder.
       const recording = await backend.startRecording(session.room);
       session.egressId = recording.id;
+      session.recordings = [...(session.recordings || []), recording];
       session.recordingPending = false;
       await store.save(session);
       return recording;
@@ -237,6 +292,16 @@ export async function createApp(
     void store
       .exclusive(async () => {
         for (const session of store.values()) {
+          if (
+            session.egressId &&
+            (!session.recordings?.length || session.recordings.some((item) => active(item.status)))
+          ) {
+            try {
+              await archive(session);
+            } catch (error) {
+              app.log.error(error, 'Could not update recording archive; will retry');
+            }
+          }
           if (
             session.terminationPending ||
             (!session.closed && session.expiresAt <= Date.now() / 1000)

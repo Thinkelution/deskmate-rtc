@@ -48,7 +48,7 @@ Open **http://localhost:5173**. Expand **Create a local test classroom**, enter 
 
 The demo service-key form is for local developers. An LMS must keep that key on its backend and supply only room-scoped invitations to browsers.
 
-Recordings appear under `recordings/<room>/<recording>.mp4` after Egress reports **Complete**. The local API returns file metadata but does not publicly serve recordings. Access-controlled download links and retention are the LMS/storage integration's responsibility.
+Recordings appear under `recordings/<room>/<recording>.mp4` after Egress reports **Complete**. The local API returns file metadata and serves completed files only to authenticated backend services. The LMS must re-check lesson membership before proxying downloads. Retention and backups remain the deployment's responsibility.
 
 To edit the API/demo while using Docker for media:
 
@@ -177,3 +177,7 @@ For transport/recording behavior, see [LiveKit self-hosting](https://docs.liveki
 ## License
 
 DeskMate RTC code is [MIT licensed](LICENSE). LiveKit and other dependencies retain their own licenses. This repository contains no DeskMate LMS source or credentials.
+
+### LMS recording archives
+
+Service-key-only endpoints: GET /api/recordings/:room lists the persisted archive, including closed rooms; GET /api/recordings/:room/:id/file streams a completed MP4 confined to RECORDING_PATH. Mount recorder output read-only into the API. Participant tickets cannot access these endpoints. Metadata survives room closure and API restarts. Session reads retain consent and return recordingError when recording status is unavailable, so video teaching can continue. Set API_RATE_LIMIT for aggregate trusted LMS traffic and retain per-user rate limits in the LMS.

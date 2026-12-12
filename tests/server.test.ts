@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { decodeJwt, SignJWT } from 'jose';
@@ -73,8 +73,70 @@ async function fixture(t: { after(fn: () => Promise<unknown>): void }) {
         200,
       );
   };
-  return { app, call, state, session, path, consent };
+  return { app, call, state, session, path, consent, recordings };
 }
+
+test('archive survives room closure and is restricted to backend authorization', async (t) => {
+  const f = await fixture(t);
+  await f.consent();
+  await f.call(`${f.path}/recordings`, f.session.tutorTicket, 'POST', {});
+  await f.call(f.path, f.session.tutorTicket, 'DELETE');
+  // LiveKit Egress finalizes asynchronously when the room closes.
+  f.recordings[0]!.status = 3;
+  const url = `/api/recordings/${f.session.room}`;
+  for (const token of ['', f.session.tutorTicket, f.session.studentTicket])
+    assert.equal((await f.call(url, token)).statusCode, 401);
+  const result = await f.call(url, config.DESKMATE_SERVICE_KEY);
+  assert.equal(result.statusCode, 200);
+  assert.equal(result.json().recordings[0].status, 3);
+  assert.equal((await f.call(`${url}/EG_1/file`, config.DESKMATE_SERVICE_KEY)).statusCode, 404);
+  assert.equal(
+    (await f.call('/api/recordings/unknown', config.DESKMATE_SERVICE_KEY)).statusCode,
+    404,
+  );
+});
+
+test('download streams only completed files inside the recording directory', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'rtc-download-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await writeFile(join(root, 'lesson.mp4'), 'test-recording');
+  const records: Recording[] = [
+    {
+      id: 'EG_safe',
+      status: 3,
+      error: '',
+      files: [{ filename: join(root, 'lesson.mp4'), location: '', size: '14', duration: '1' }],
+    },
+  ];
+  const backend: MediaBackend = {
+    async createRoom() {},
+    async deleteRoom() {},
+    async participants() {
+      return [];
+    },
+    async startRecording() {
+      return records[0]!;
+    },
+    async stopRecording() {
+      return records[0]!;
+    },
+    async recordings() {
+      return records;
+    },
+  };
+  const app = await createApp({ ...config, RECORDING_PATH: root }, backend, new SessionStore());
+  t.after(() => app.close());
+  const headers = { authorization: `Bearer ${config.DESKMATE_SERVICE_KEY}` };
+  const session = (
+    await app.inject({ method: 'POST', url: '/api/sessions', headers, payload: {} })
+  ).json();
+  const url = `/api/recordings/${session.room}/EG_safe/file`;
+  assert.equal((await app.inject({ url, headers })).body, 'test-recording');
+  records[0]!.files[0]!.filename = join(root, '..', 'outside.mp4');
+  assert.equal((await app.inject({ url, headers })).statusCode, 404);
+  records[0]!.status = 1;
+  assert.equal((await app.inject({ url, headers })).statusCode, 404);
+});
 
 test('creation requires backend authorization; requests reject unknown fields', async (t) => {
   const f = await fixture(t);

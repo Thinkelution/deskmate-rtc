@@ -13,6 +13,7 @@ const schema = z.object({
   ALLOWED_ORIGIN: z.url().default('http://localhost:5173'),
   HOST: z.string().default('127.0.0.1'),
   PORT: z.coerce.number().int().min(1).max(65535).default(8787),
+  API_RATE_LIMIT: z.coerce.number().int().min(1).max(100000).default(180),
 });
 export type Config = z.infer<typeof schema>;
 export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {

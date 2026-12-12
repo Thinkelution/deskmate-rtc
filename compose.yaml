@@ -42,7 +42,7 @@ services:
     env_file: .env
     environment:
       DATA_PATH: /data/sessions.json
-    volumes: ['session-data:/data']
+    volumes: ['session-data:/data', './recordings:/out:ro']
     depends_on: [livekit]
   web:
     build: { context: ., target: web }

@@ -1,5 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import type { Recording } from './media.js';
 
 export type Role = 'tutor' | 'student';
 export interface Session {
@@ -11,6 +12,7 @@ export interface Session {
   recordingPending?: boolean;
   closed?: boolean;
   terminationPending?: boolean;
+  recordings?: Recording[];
 }
 
 /** Single-process durable store. One API instance per file; not a distributed database. */
