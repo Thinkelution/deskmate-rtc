@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>DeskMate lesson recorder</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #101b18;
+        color: #e5efe9;
+        font-family: system-ui, sans-serif;
+      }
+      .top {
+        height: 76px;
+        padding: 24px 34px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 22px;
+      }
+      .top span {
+        font-size: 13px;
+        color: #93aa9d;
+      }
+      .layout {
+        height: calc(100vh - 76px);
+        padding: 0 28px 28px;
+        display: grid;
+        grid-template-columns: 1fr 320px;
+        gap: 22px;
+      }
+      .board {
+        position: relative;
+        background: #fff;
+        border-radius: 12px;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        color: #6b7e74;
+      }
+      .board video {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        position: absolute;
+        inset: 0;
+      }
+      .people {
+        display: grid;
+        grid-template-rows: 1fr 1fr;
+        gap: 22px;
+      }
+      .person {
+        background: #263b32;
+        border-radius: 12px;
+        position: relative;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+      }
+      .person video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        position: absolute;
+        inset: 0;
+      }
+      .label {
+        z-index: 1;
+        position: absolute;
+        bottom: 16px;
+        left: 16px;
+        padding: 6px 12px;
+        background: #10291ee6;
+        border-radius: 6px;
+        font-size: 14px;
+      }
+      .placeholder {
+        color: #8da497;
+        font-size: 18px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="top">deskmate <span>LESSON RECORDING</span></div>
+    <main class="layout">
+      <div id="board" class="board">Waiting for shared board</div>
+      <aside class="people">
+        <div id="tutor" class="person">
+          <span class="placeholder">Tutor camera off</span><span class="label">Tutor</span>
+        </div>
+        <div id="student" class="person">
+          <span class="placeholder">Student camera off</span><span class="label">Student</span>
+        </div>
+      </aside>
+    </main>
+    <div id="audio"></div>
+    <script type="module" src="/src/recorder.ts"></script>
+  </body>
+</html>

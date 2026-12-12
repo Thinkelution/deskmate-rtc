@@ -1,0 +1,29 @@
+{
+  "name": "@deskmate/rtc-server",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Access and server-side recording API for DeskMate RTC",
+  "license": "MIT",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/app.d.ts",
+      "import": "./dist/app.js"
+    }
+  },
+  "scripts": {
+    "dev": "tsx watch --env-file=../../.env src/main.ts",
+    "start": "node --env-file=../../.env dist/main.js",
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "fastify": "5.12.9",
+    "@fastify/cors": "^11.0.0",
+    "@fastify/rate-limit": "^10.0.0",
+    "jose": "^6.0.0",
+    "livekit-server-sdk": "2.20.2",
+    "zod": "^4.0.0"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "@deskmate/rtc-demo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "@deskmate/rtc-client": "0.1.0",
+    "livekit-client": "2.26.3"
+  },
+  "devDependencies": {
+    "vite": "6.4.6"
+  }
+}

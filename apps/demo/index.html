@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>DeskMate RTC · Classroom playground</title>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/">desk<span>mate</span> <small>RTC</small></a
+      ><span class="pill">OPEN SOURCE CLASSROOM ENGINE</span
+      ><span id="connection" class="connection">Not connected</span>
+    </header>
+    <main>
+      <section id="lobby" class="lobby">
+        <div class="intro">
+          <p class="eyebrow">ONE ROOM. EVERY SUBJECT.</p>
+          <h1>A place to teach.<br />A space to <em>do.</em></h1>
+          <p>
+            Two people, a shared board, and a lesson worth keeping. Explore the video and recording
+            foundation for DeskMate.
+          </p>
+          <div class="feature-row">
+            <span>01 / Video & audio</span><span>02 / Shared board</span
+            ><span>03 / Lesson recording</span>
+          </div>
+        </div>
+        <form id="join-form" class="panel">
+          <p class="eyebrow">CLASSROOM PLAYGROUND</p>
+          <h2>Join your lesson</h2>
+          <label
+            >Your name<input
+              id="name"
+              value="Tutor"
+              maxlength="80"
+              required
+              autocomplete="name" /></label
+          ><label
+            >Room ID<input id="room-id" placeholder="dm-…" required autocomplete="off" /></label
+          ><label
+            >Classroom invitation<input
+              id="ticket"
+              type="password"
+              placeholder="Your tutor or student ticket"
+              required
+              autocomplete="off"
+          /></label>
+          <p class="muted">Your camera and microphone are enabled only after you join.</p>
+          <button class="primary" type="submit">Enter classroom <span>↗</span></button>
+          <details>
+            <summary>Create a local test classroom</summary>
+            <label
+              >Service key<input
+                id="service-key"
+                type="password"
+                autocomplete="off"
+                placeholder="From your local .env" /></label
+            ><button id="create" type="button">Create classroom</button>
+            <p class="muted">
+              Developer demo only. In an LMS, your backend creates the classroom and keeps this key
+              private.
+            </p>
+          </details>
+        </form>
+      </section>
+      <section id="classroom" hidden>
+        <div class="room-heading">
+          <div>
+            <p class="eyebrow">LIVE CLASSROOM</p>
+            <h1>Room to explore.</h1>
+          </div>
+          <span id="role" class="pill"></span>
+        </div>
+        <div id="invitation" class="invite" hidden>
+          <span>Student invitation</span
+          ><input id="invite-link" readonly aria-label="Student invitation link" /><button
+            id="copy-invite"
+          >
+            Copy link
+          </button>
+        </div>
+        <div class="workspace">
+          <section class="board-panel">
+            <div class="board-toolbar">
+              <strong>Shared canvas</strong
+              ><span id="board-help">Draw together. Every mark becomes part of the lesson.</span
+              ><label class="color-label">Ink<input id="ink" type="color" value="#266957" /></label
+              ><button id="clear-board">Clear board</button>
+            </div>
+            <div class="board-stage">
+              <canvas
+                id="board"
+                width="1280"
+                height="800"
+                aria-label="Shared drawing board"
+              ></canvas
+              ><video id="remote-board" autoplay playsinline muted hidden></video
+              ><canvas
+                id="input-overlay"
+                width="1280"
+                height="800"
+                aria-label="Draw on shared board"
+                hidden
+              ></canvas
+              ><span id="board-wait" hidden>Waiting for the tutor’s board…</span>
+            </div>
+            <div class="board-footer">
+              <span>CANVAS ADAPTER</span><span>One board stream · Any teaching tool</span>
+            </div>
+          </section>
+          <aside>
+            <div id="videos" class="videos"></div>
+            <section class="record-panel">
+              <div class="record-title">
+                <strong>Lesson recording</strong><span id="record-state">Idle</span>
+              </div>
+              <p class="muted">Saves both cameras, voices, and the shared board in one video.</p>
+              <label class="consent"
+                ><input id="consent" type="checkbox" />I agree to recording this lesson</label
+              >
+              <p id="consent-state" class="muted">Waiting for consent</p>
+              <div class="record-actions">
+                <button id="start-recording">Start recording</button
+                ><button id="stop-recording">Stop</button>
+              </div>
+              <pre id="record-details"></pre>
+            </section>
+          </aside>
+        </div>
+        <footer class="controls">
+          <span id="room-label"></span>
+          <div>
+            <button id="mic">Mute microphone</button><button id="camera">Turn camera off</button
+            ><button id="play-audio">Enable audio</button
+            ><button id="leave" class="danger">Leave classroom</button
+            ><button id="end" class="danger">End for everyone</button>
+          </div>
+        </footer>
+      </section>
+      <p id="message" role="status" aria-live="polite"></p>
+    </main>
+    <div id="audio"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

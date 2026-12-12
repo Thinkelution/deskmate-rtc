@@ -1,0 +1,10 @@
+node_modules
+dist
+**/dist
+.local
+.env
+data
+recordings
+test-results
+playwright-report
+package-lock.json

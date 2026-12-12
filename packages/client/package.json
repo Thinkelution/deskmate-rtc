@@ -1,0 +1,22 @@
+{
+  "name": "@deskmate/rtc-client",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Board-agnostic classroom video SDK for DeskMate RTC",
+  "license": "MIT",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "livekit-client": "2.26.3"
+  }
+}

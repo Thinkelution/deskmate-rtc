@@ -1,0 +1,34 @@
+{
+  "name": "deskmate-rtc-workspace",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "concurrently -k -n api,demo \"npm run dev -w @deskmate/rtc-server\" \"npm run dev -w @deskmate/rtc-demo\"",
+    "build": "npm run build -w @deskmate/rtc-client && npm run build -w @deskmate/rtc-server && npm run build -w @deskmate/rtc-demo",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "test:browser": "playwright test tests/browser.spec.ts",
+    "test:media": "playwright test tests/media.spec.ts",
+    "test:transport": "playwright test tests/transport.spec.ts",
+    "check": "npm run typecheck && npm test && npm run build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0",
+    "@types/node": "^22.0.0",
+    "concurrently": "^9.0.0",
+    "prettier": "^3.10.2",
+    "tsx": "^4.0.0",
+    "typescript": "^5.9.0"
+  }
+}
